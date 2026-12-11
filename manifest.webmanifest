@@ -1,0 +1,44 @@
+{
+ "name": "운동 코치",
+ "short_name": "운동 코치",
+ "description": "가민 운동·건강 데이터를 근거 있는 공식으로 분석하고, 오늘 어떤 강도로 훈련할지 알려 주는 철인3종·멀티스포츠 코치",
+ "lang": "ko",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0d1318",
+ "theme_color": "#07090b",
+ "categories": [
+  "health",
+  "fitness",
+  "sports"
+ ],
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-maskable-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

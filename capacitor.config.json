@@ -1,0 +1,12 @@
+{
+  "appId": "kr.workoutcoach.app",
+  "appName": "운동 코치",
+  "webDir": "www",
+  "backgroundColor": "#07090b",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}
