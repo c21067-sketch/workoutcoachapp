@@ -41,8 +41,17 @@ jobs:
       - name: 앱 아이콘·시작 화면 넣기
         run: npx capacitor-assets generate --android --assetPath assets
 
+      - name: 이전 버튼 플러그인(@capacitor/app) 설치
+        run: npm install @capacitor/app@9.0.2 --no-audit --no-fund
+
       - name: 웹앱(www) 복사
         run: npx cap sync android
+
+      - name: 이전 버튼 플러그인이 들어갔는지 확인
+        run: |
+          cat android/app/src/main/assets/capacitor.plugins.json
+          grep -q '"@capacitor/app"' android/app/src/main/assets/capacitor.plugins.json \
+            || { echo "@capacitor/app 플러그인이 빠졌어요"; exit 1; }
 
       - name: 서명 키 준비 (업데이트해도 같은 앱으로 인식되도록 고정 키 사용)
         run: |
