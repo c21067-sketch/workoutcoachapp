@@ -38,11 +38,20 @@ jobs:
       - name: 안드로이드 프로젝트 만들기
         run: npx cap add android
 
+      - name: 위치 권한을 AndroidManifest에 넣기
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          for P in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do
+            grep -q "android.permission.$P" "$M" \
+              || sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$P\" />\n</manifest>#" "$M"
+          done
+          grep -n 'LOCATION' "$M"
+
       - name: 앱 아이콘·시작 화면 넣기
         run: npx capacitor-assets generate --android --assetPath assets
 
-      - name: 이전 버튼 플러그인(@capacitor/app) 설치
-        run: npm install @capacitor/app@9.0.2 --no-audit --no-fund
+      - name: 이전 버튼·위치 플러그인(@capacitor/app, @capacitor/geolocation) 설치
+        run: npm install @capacitor/app@9.0.2 @capacitor/geolocation@9.0.0 --no-audit --no-fund
 
       - name: 웹앱(www) 복사
         run: npx cap sync android
@@ -52,6 +61,8 @@ jobs:
           cat android/app/src/main/assets/capacitor.plugins.json
           grep -q '"@capacitor/app"' android/app/src/main/assets/capacitor.plugins.json \
             || { echo "@capacitor/app 플러그인이 빠졌어요"; exit 1; }
+          grep -q '"@capacitor/geolocation"' android/app/src/main/assets/capacitor.plugins.json \
+            || { echo "@capacitor/geolocation 플러그인이 빠졌어요"; exit 1; }
 
       - name: 서명 키 준비 (업데이트해도 같은 앱으로 인식되도록 고정 키 사용)
         run: |
@@ -63,6 +74,13 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
+      - name: 만든 APK에 위치 권한이 들어갔는지 확인
+        run: |
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
+          "$AAPT" dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee perms.txt
+          grep -q 'ACCESS_FINE_LOCATION' perms.txt && grep -q 'ACCESS_COARSE_LOCATION' perms.txt \
+            || { echo "APK에 위치 권한이 없어요"; exit 1; }
 
       - name: APK 올리기
         uses: actions/upload-artifact@v7
