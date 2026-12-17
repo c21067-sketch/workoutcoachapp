@@ -10,6 +10,7 @@ on:
       - 'assets/**'
       - 'capacitor.config.json'
       - 'package.json'
+      - 'scripts/**'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
@@ -35,6 +36,9 @@ jobs:
       - name: 의존성 설치
         run: npm install --no-audit --no-fund
 
+      - name: 자세 분석(MediaPipe) 파일을 앱 안(www/vendor/mediapipe)에 넣기
+        run: node scripts/vendor-mediapipe.mjs
+
       - name: 안드로이드 프로젝트 만들기
         run: npx cap add android
 
@@ -54,7 +58,9 @@ jobs:
         run: npm install @capacitor/app@9.0.2 @capacitor/geolocation@9.0.0 --no-audit --no-fund
 
       - name: 웹앱(www) 복사
-        run: npx cap sync android
+        run: |
+          npx cap sync android
+          ls -la android/app/src/main/assets/public/vendor/mediapipe || true
 
       - name: 이전 버튼 플러그인이 들어갔는지 확인
         run: |
