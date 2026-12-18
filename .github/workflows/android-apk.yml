@@ -12,6 +12,13 @@ on:
       - 'package.json'
       - 'scripts/**'
       - '.github/workflows/android-apk.yml'
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "www/**"
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -32,6 +39,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      - name: 자바스크립트 회귀 테스트
+        run: node tests/regression.mjs www/index.html
+
+      - name: 브라우저 회귀 테스트
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/smoke.py www/index.html
 
       - name: 의존성 설치
         run: npm install --no-audit --no-fund
@@ -65,6 +81,12 @@ jobs:
           npx cap sync android
           ls -la android/app/src/main/assets/public/vendor/mediapipe || true
 
+      - name: 오프라인 차트·지도 자산 검증
+        run: |
+          for F in chart.umd.js leaflet.js leaflet.css images/marker-icon.png; do
+            test -s "android/app/src/main/assets/public/vendor/$F"
+          done
+
       - name: 플러그인이 모두 들어갔는지 확인
         run: |
           J=android/app/src/main/assets/capacitor.plugins.json
@@ -86,6 +108,10 @@ jobs:
 
       - name: 만든 APK에 위치·알림·헬스 커넥트 권한이 들어갔는지 확인
         run: |
+          unzip -t android/app/build/outputs/apk/debug/app-debug.apk >/dev/null
+          for F in chart.umd.js leaflet.js leaflet.css images/marker-icon.png; do
+            unzip -p android/app/build/outputs/apk/debug/app-debug.apk "assets/public/vendor/$F" >/dev/null
+          done
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
           "$AAPT" dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee perms.txt
           for P in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS \
