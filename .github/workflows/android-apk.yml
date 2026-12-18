@@ -42,33 +42,33 @@ jobs:
       - name: 안드로이드 프로젝트 만들기
         run: npx cap add android
 
-      - name: 위치 권한을 AndroidManifest에 넣기
+      - name: 위치·알림·헬스 커넥트 기록 권한을 AndroidManifest에 넣기
         run: |
           M=android/app/src/main/AndroidManifest.xml
-          for P in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do
-            grep -q "android.permission.$P" "$M" \
+          for P in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION POST_NOTIFICATIONS health.READ_HEALTH_DATA_HISTORY; do
+            grep -q "android.permission.$P\"" "$M" \
               || sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$P\" />\n</manifest>#" "$M"
           done
-          grep -n 'LOCATION' "$M"
+          grep -n 'uses-permission' "$M"
 
       - name: 앱 아이콘·시작 화면 넣기
         run: npx capacitor-assets generate --android --assetPath assets
 
-      - name: 이전 버튼·위치 플러그인(@capacitor/app, @capacitor/geolocation) 설치
-        run: npm install @capacitor/app@9.0.2 @capacitor/geolocation@9.0.0 --no-audit --no-fund
+      - name: 이전 버튼·위치·알림·헬스 커넥트 플러그인 설치
+        run: npm install @capacitor/app@9.0.2 @capacitor/geolocation@9.0.0 @capacitor/local-notifications@9.0.0 @capgo/capacitor-health@9.0.1 --no-audit --no-fund
 
       - name: 웹앱(www) 복사
         run: |
           npx cap sync android
           ls -la android/app/src/main/assets/public/vendor/mediapipe || true
 
-      - name: 이전 버튼 플러그인이 들어갔는지 확인
+      - name: 플러그인이 모두 들어갔는지 확인
         run: |
-          cat android/app/src/main/assets/capacitor.plugins.json
-          grep -q '"@capacitor/app"' android/app/src/main/assets/capacitor.plugins.json \
-            || { echo "@capacitor/app 플러그인이 빠졌어요"; exit 1; }
-          grep -q '"@capacitor/geolocation"' android/app/src/main/assets/capacitor.plugins.json \
-            || { echo "@capacitor/geolocation 플러그인이 빠졌어요"; exit 1; }
+          J=android/app/src/main/assets/capacitor.plugins.json
+          cat "$J"
+          for P in @capacitor/app @capacitor/geolocation @capacitor/local-notifications @capgo/capacitor-health; do
+            grep -q "\"$P\"" "$J" || { echo "$P 플러그인이 빠졌어요"; exit 1; }
+          done
 
       - name: 서명 키 준비 (업데이트해도 같은 앱으로 인식되도록 고정 키 사용)
         run: |
@@ -81,12 +81,17 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: 만든 APK에 위치 권한이 들어갔는지 확인
+      - name: 만든 APK에 위치·알림·헬스 커넥트 권한이 들어갔는지 확인
         run: |
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
           "$AAPT" dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee perms.txt
-          grep -q 'ACCESS_FINE_LOCATION' perms.txt && grep -q 'ACCESS_COARSE_LOCATION' perms.txt \
-            || { echo "APK에 위치 권한이 없어요"; exit 1; }
+          for P in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS \
+                   health.READ_HEALTH_DATA_HISTORY health.READ_EXERCISE health.READ_HEART_RATE health.READ_STEPS \
+                   health.READ_DISTANCE health.READ_ACTIVE_CALORIES_BURNED health.READ_SLEEP health.READ_RESTING_HEART_RATE \
+                   health.READ_HEART_RATE_VARIABILITY health.READ_WEIGHT health.READ_BODY_FAT health.READ_VO2_MAX \
+                   health.READ_OXYGEN_SATURATION health.READ_RESPIRATORY_RATE; do
+            grep -q "android.permission.$P'" perms.txt || { echo "APK에 $P 권한이 없어요"; exit 1; }
+          done
 
       - name: APK 올리기
         uses: actions/upload-artifact@v7
