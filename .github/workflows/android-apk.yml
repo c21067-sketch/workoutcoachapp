@@ -57,7 +57,7 @@ jobs:
       - name: 이전 버튼·위치·알림·헬스 커넥트 플러그인 설치
         run: npm install @capacitor/app@9.0.2 @capacitor/geolocation@9.0.0 @capacitor/local-notifications@9.0.0 @capgo/capacitor-health@9.0.1 --no-audit --no-fund
 
-      - name: 헬스 커넥트 플러그인이 운동의 기록 방식(자동 감지 여부)을 넘기도록 고치기
+      - name: 헬스 커넥트 플러그인 고치기(자동 감지 여부 넘기기, 운동 거리는 기록한 앱 값 먼저)
         run: node scripts/patch-health-plugin.mjs
 
       - name: 웹앱(www) 복사
