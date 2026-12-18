@@ -8,7 +8,8 @@
     "android:icons": "capacitor-assets generate --android --assetPath assets",
     "android:sync": "cap sync android",
     "android:open": "cap open android",
-    "vendor": "node scripts/vendor-mediapipe.mjs"
+    "vendor": "node scripts/vendor-mediapipe.mjs",
+    "patch:health": "node scripts/patch-health-plugin.mjs"
   },
   "dependencies": {
     "@capacitor/android": "9.1.1",
