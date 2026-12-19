@@ -55,8 +55,17 @@ jobs:
       - name: 자세 분석(MediaPipe) 파일을 앱 안(www/vendor/mediapipe)에 넣기
         run: node scripts/vendor-mediapipe.mjs
 
+      - name: 지도·그래프 라이브러리와 글꼴을 앱 안(www/vendor)에 넣기
+        run: node scripts/vendor-libs.mjs
+
       - name: 안드로이드 프로젝트 만들기
         run: npx cap add android
+
+      - name: 버전 번호 올리기 (빌드할 때마다 1씩, 서명 키는 그대로)
+        run: |
+          G=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode $((GITHUB_RUN_NUMBER + 100))/; s/versionName \"[^\"]*\"/versionName \"1.1.${GITHUB_RUN_NUMBER}\"/" "$G"
+          grep -nE 'versionCode|versionName' "$G"
 
       - name: 위치·알림·헬스 커넥트 기록 권한을 AndroidManifest에 넣기
         run: |
@@ -80,6 +89,7 @@ jobs:
         run: |
           npx cap sync android
           ls -la android/app/src/main/assets/public/vendor/mediapipe || true
+          ls -la android/app/src/main/assets/public/vendor android/app/src/main/assets/public/vendor/fonts || true
 
       - name: 오프라인 차트·지도 자산 검증
         run: |

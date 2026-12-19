@@ -3,3 +3,4 @@ android/
 *.apk
 .DS_Store
 www/vendor/mediapipe/
+www/vendor/fonts/
