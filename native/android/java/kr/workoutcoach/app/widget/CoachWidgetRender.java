@@ -83,6 +83,115 @@ public final class CoachWidgetRender {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
         for (int id : m.getAppWidgetIds(new ComponentName(ctx, CoachWidgetWide.class))) update(ctx, m, id, true);
         for (int id : m.getAppWidgetIds(new ComponentName(ctx, CoachWidgetSmall.class))) update(ctx, m, id, false);
+        for (int id : m.getAppWidgetIds(new ComponentName(ctx, CoachWidgetQuad.class))) updateQuad(ctx, m, id);
+    }
+
+    /** 날짜 문자열(yyyy-MM-dd) 사이 날 수. 읽지 못하면 큰 값 */
+    static int daysSince(String day, Calendar now) {
+        try {
+            String[] a = day.split("-");
+            Calendar c = Calendar.getInstance();
+            c.clear();
+            c.set(Integer.parseInt(a[0]), Integer.parseInt(a[1]) - 1, Integer.parseInt(a[2]), 12, 0, 0);
+            Calendar n = Calendar.getInstance();
+            n.clear();
+            n.set(now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH), 12, 0, 0);
+            return (int) Math.round((n.getTimeInMillis() - c.getTimeInMillis()) / 86400000.0);
+        } catch (Exception e) {
+            return 9999;
+        }
+    }
+
+    static String when(int dd) {
+        return dd <= 0 ? "" : dd == 1 ? " · 어제" : " · " + dd + "일 전";
+    }
+
+    /** 지표 4개(2×2): 컨디션 · 야외 지수 · 바디 배터리 고리 + 최근 안정시 심박 */
+    static void updateQuad(Context ctx, AppWidgetManager m, int id) {
+        RemoteViews v;
+        try {
+            v = buildQuad(ctx, load(ctx), id);
+        } catch (Exception e) {
+            v = buildQuad(ctx, null, id);
+        }
+        m.updateAppWidget(id, v);
+    }
+
+    static RemoteViews buildQuad(Context ctx, JSONObject d, int id) {
+        RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.cw_quad);
+        Calendar now = Calendar.getInstance();
+        Pal p = Pal.of(ctx, d == null ? "dark" : d.optString("theme", "dark"));
+        float dens = Math.min(2.75f, ctx.getResources().getDisplayMetrics().density);
+        int px = Math.round(52 * dens);
+        int[] lbl = {R.id.cw_q1l, R.id.cw_q2l, R.id.cw_q3l, R.id.cw_q4l};
+        if (!p.system) {
+            v.setInt(R.id.cw_root, "setBackgroundResource", p.dark ? R.drawable.cw_bg_dark : R.drawable.cw_bg_light);
+            for (int x : lbl) v.setTextColor(x, p.tx2);
+        }
+        boolean fresh = d != null && ymd(now).equals(d.optString("day"));
+
+        // 1. 컨디션(앱 코치 탭의 고리)
+        String lv = fresh ? d.optString("lv", "info") : "info";
+        int sc = fresh && !d.isNull("score") ? d.optInt("score", -1) : -1;
+        String c1 = sc >= 0 ? String.valueOf(sc) : !fresh ? "—" : "good".equals(lv) ? "좋음" : "warn".equals(lv) ? "주의" : "crit".equals(lv) ? "휴식" : "—";
+        int p1 = sc >= 0 ? sc : fresh ? ("good".equals(lv) ? 88 : "warn".equals(lv) ? 55 : "crit".equals(lv) ? 25 : 0) : 0;
+        v.setImageViewBitmap(R.id.cw_q1, ring(px, dens, p1, p.lv(lv), p, c1, null));
+        v.setTextViewText(R.id.cw_q1l, "컨디션");
+
+        // 2. 날씨 야외 지수(6시간 지난 예보는 비워 둠)
+        JSONObject wx = d == null ? null : d.optJSONObject("wx");
+        boolean wxOk = wx != null && wx.optLong("at", 0) > 0 && now.getTimeInMillis() - wx.optLong("at", 0) < 6 * 3600000L;
+        int ws = wxOk ? wx.optInt("score", -1) : -1;
+        v.setImageViewBitmap(R.id.cw_q2, ring(px, dens, Math.max(0, ws), p.lv(wxOk ? wx.optString("lv", "info") : "info"), p, ws >= 0 ? String.valueOf(ws) : "—", null));
+        v.setTextViewText(R.id.cw_q2l, "야외 지수");
+
+        // 3. 바디 배터리(오늘·어제의 최고치)
+        JSONObject bb = d == null ? null : d.optJSONObject("bb");
+        int bd = bb == null ? 9999 : daysSince(bb.optString("day", ""), now);
+        int bv = bb != null && bd <= 1 ? bb.optInt("v", -1) : -1;
+        v.setImageViewBitmap(R.id.cw_q3, ring(px, dens, Math.max(0, Math.min(100, bv)), 0xFF00A888, p, bv >= 0 ? String.valueOf(bv) : "—", null));
+        v.setTextViewText(R.id.cw_q3l, bv >= 0 && bd == 1 ? "어제 배터리" : "바디 배터리");
+
+        // 4. 최근 안정시 심박(7일 안의 가장 최근 값)
+        JSONObject rh = d == null ? null : d.optJSONObject("rhr");
+        int rd = rh == null ? 9999 : daysSince(rh.optString("day", ""), now);
+        int rv = rh != null && rd <= 7 ? rh.optInt("v", -1) : -1;
+        v.setImageViewBitmap(R.id.cw_q4, heart(px, dens, rv, p));
+        v.setTextViewText(R.id.cw_q4l, rv > 0 && rd > 0 ? "안정시" + when(rd) : "안정시 심박");
+
+        v.setOnClickPendingIntent(R.id.cw_root, open(ctx, "home", 30000 + id));
+        return v;
+    }
+
+    /** 안정시 심박: 옅은 빨간 원 안에 하트와 숫자(bpm) */
+    static Bitmap heart(int px, float dens, int bpm, Pal p) {
+        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        boolean has = bpm > 0;
+        bg.setColor(has ? Color.argb(p.dark ? 46 : 30, Color.red(p.crit), Color.green(p.crit), Color.blue(p.crit)) : p.track);
+        c.drawCircle(px / 2f, px / 2f, px / 2f - 1, bg);
+        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        tp.setTextAlign(Paint.Align.CENTER);
+        if (!has) {
+            tp.setColor(p.tx3);
+            tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            tp.setTextSize(px * 0.34f);
+            c.drawText("—", px / 2f, px / 2f - (tp.descent() + tp.ascent()) / 2f, tp);
+            return b;
+        }
+        tp.setColor(p.crit);
+        tp.setTextSize(px * 0.20f);
+        c.drawText("♥", px / 2f, px * 0.32f, tp);
+        tp.setColor(p.tx);
+        tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        tp.setTextSize(px * 0.30f);
+        c.drawText(String.valueOf(bpm), px / 2f, px * 0.64f, tp);
+        tp.setTypeface(Typeface.DEFAULT);
+        tp.setColor(p.tx3);
+        tp.setTextSize(px * 0.13f);
+        c.drawText("bpm", px / 2f, px * 0.82f, tp);
+        return b;
     }
 
     static void update(Context ctx, AppWidgetManager m, int id, boolean wide) {

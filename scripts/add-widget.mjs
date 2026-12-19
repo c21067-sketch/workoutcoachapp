@@ -1,4 +1,4 @@
-// 홈 화면 위젯(오늘의 코치 4×2, 컨디션 2×2)을 `npx cap add android`로 만든 안드로이드 프로젝트에 넣습니다.
+// 홈 화면 위젯(오늘의 코치 4×2, 컨디션 2×2, 건강 지표 4개 2×2)을 `npx cap add android`로 만든 안드로이드 프로젝트에 넣습니다.
 // · native/android/java → android/app/src/main/java (위젯 그리기, 앱 내부 플러그인 CoachWidget, MainActivity)
 // · native/android/res  → android/app/src/main/res  (레이아웃·색·위젯 정보)
 // · AndroidManifest.xml 에 위젯 두 개(receiver)를 등록합니다.
@@ -36,8 +36,8 @@ const rec = (cls, info, label) => `
                 android:name="android.appwidget.provider"
                 android:resource="@xml/${info}" />
         </receiver>`;
-if (!m.includes('.widget.CoachWidgetWide')) {
-  const add = rec('CoachWidgetWide', 'cw_wide_info', 'cw_wide_label') + rec('CoachWidgetSmall', 'cw_small_info', 'cw_small_label') + '\n    ';
+if (!m.includes('.widget.CoachWidgetQuad')) {
+  const add = rec('CoachWidgetWide', 'cw_wide_info', 'cw_wide_label') + rec('CoachWidgetSmall', 'cw_small_info', 'cw_small_label') + rec('CoachWidgetQuad', 'cw_quad_info', 'cw_quad_label') + '\n    ';
   if (!m.includes('</application>')) fail('AndroidManifest 에 </application> 이 없어요.');
   m = m.replace('</application>', add + '</application>');
   writeFileSync(MANIFEST, m);

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 지표 4개(2×2): 컨디션 · 야외 지수 · 바디 배터리 고리와 최근 안정시 심박 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/cw_bg"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/cw_q1"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:contentDescription="컨디션"
+                android:src="@drawable/cw_ring_preview" />
+
+            <TextView
+                android:id="@+id/cw_q1l"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="컨디션"
+                android:textColor="@color/cw_tx2"
+                android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/cw_q2"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:contentDescription="야외 지수"
+                android:src="@drawable/cw_ring_preview" />
+
+            <TextView
+                android:id="@+id/cw_q2l"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="야외 지수"
+                android:textColor="@color/cw_tx2"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/cw_q3"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:contentDescription="바디 배터리"
+                android:src="@drawable/cw_ring_preview" />
+
+            <TextView
+                android:id="@+id/cw_q3l"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="바디 배터리"
+                android:textColor="@color/cw_tx2"
+                android:textSize="11sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:id="@+id/cw_q4"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:contentDescription="안정시 심박"
+                android:src="@drawable/cw_ring_preview" />
+
+            <TextView
+                android:id="@+id/cw_q4l"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="안정시 심박"
+                android:textColor="@color/cw_tx2"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
