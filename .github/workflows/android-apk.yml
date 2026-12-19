@@ -61,6 +61,9 @@ jobs:
       - name: 안드로이드 프로젝트 만들기
         run: npx cap add android
 
+      - name: 홈 화면 위젯(오늘의 코치·컨디션) 넣기
+        run: node scripts/add-widget.mjs
+
       - name: 버전 번호 올리기 (빌드할 때마다 1씩, 서명 키는 그대로)
         run: |
           G=android/app/build.gradle
@@ -131,6 +134,23 @@ jobs:
                    health.READ_OXYGEN_SATURATION health.READ_RESPIRATORY_RATE; do
             grep -q "android.permission.$P'" perms.txt || { echo "APK에 $P 권한이 없어요"; exit 1; }
           done
+
+      - name: 만든 APK에 홈 화면 위젯이 들어갔는지 확인
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > mf.txt
+          for C in CoachWidgetWide CoachWidgetSmall; do
+            grep -q "kr.workoutcoach.app.widget.$C" mf.txt || { echo "APK에 $C 위젯 등록이 없어요"; exit 1; }
+          done
+          grep -c "android.appwidget.provider" mf.txt
+          unzip -l "$APK" > files.txt
+          for F in res/xml/cw_wide_info.xml res/xml/cw_small_info.xml res/layout/cw_wide.xml res/layout/cw_small.xml; do
+            grep -q " $F$" files.txt || { echo "APK에 $F 가 없어요"; exit 1; }
+          done
+          unzip -p "$APK" 'classes*.dex' > dex.bin
+          grep -a -q 'CoachWidgetPlugin' dex.bin || { echo "APK에 위젯 플러그인이 없어요"; exit 1; }
+          echo "위젯 두 개와 앱 연결 플러그인이 APK에 들어갔어요"
 
       - name: APK 올리기
         uses: actions/upload-artifact@v7
