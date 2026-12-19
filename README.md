@@ -70,3 +70,11 @@ npx cap open android      # Android Studio에서 Run 또는 Build → Build APK
 ## 들어 있는 오픈소스
 
 Chart.js 4.4.1 (MIT) · Leaflet 1.9.4 (BSD-2) · Barlow Condensed 숫자 글꼴 (SIL OFL 1.1) · Capacitor 9 (MIT)
+
+## 검증 보고서 반영 (기록 보존 · 오프라인)
+
+- 가민·코로스·Health Connect 원본의 출처를 보존하고 겹친 기록을 숨김 처리합니다. 숨긴 기록도 재동기화 및 JSON 백업/복원 대상입니다. 이미 덮어쓰인 과거 기록은 원본 서비스에서 다시 가져와야 합니다.
+- Health Connect 자동 기록은 recordingMethod=2일 때만 숨기며, 과거 접근 권한 재시도에서도 운동 읽기를 요청합니다. 일부 심박 조회 실패는 결과에 표시합니다.
+- `www/vendor/`에 차트와 지도 라이브러리를 포함합니다. 기존 경로·그래프 조회는 오프라인 가능하나 지도 타일·날씨·외부 API는 별도입니다.
+- `node tests/regression.mjs www/index.html` 및 `python tests/smoke.py www/index.html` (Playwright Chromium 설치 후)로 자동 검증할 수 있습니다. CI는 PR에서도 APK를 만들고 패키지 자산을 검사합니다.
+- 실제 설치 전 기존 JSON과 FIT 파일을 별도 보관하고 앱을 삭제하지 마세요. 이번 변경은 기존 앱 ID와 서명 설정을 유지합니다. 고해상도 그래프·GPS 상세의 JSON 백업은 아직 제외됩니다.

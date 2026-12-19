@@ -19,15 +19,22 @@ const copies = [
   ['marker-shadow.png', 'images/marker-shadow.png'],
 ];
 for (const [from, to] of copies) {
-  if (existsSync(from)) cpSync(from, join(out, to));
+  const dest = join(out, to);
+  if (existsSync(dest)) continue; // 저장소에 이미 들어 있으면 그대로 씀
+  if (existsSync(from)) cpSync(from, dest);
   else console.warn(`::warning::${from} 파일이 없어 앱 안에 넣지 못했어요. 앱은 인터넷에서 받아 씁니다.`);
 }
 
-const FONT = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/woff2/PretendardVariable.woff2';
+const FONTS = [
+  'https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2',
+  'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2',
+  'https://unpkg.com/pretendard@1.3.9/dist/web/variable/woff2/PretendardVariable.woff2',
+];
 const fontPath = join(out, 'fonts', 'PretendardVariable.woff2');
 if (!existsSync(fontPath)) {
   let ok = false;
-  for (let i = 1; i <= 4 && !ok; i++) {
+  for (let i = 1; i <= 6 && !ok; i++) {
+    const FONT = FONTS[(i - 1) % FONTS.length];
     try {
       const r = await fetch(FONT);
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -36,8 +43,8 @@ if (!existsSync(fontPath)) {
       writeFileSync(fontPath, buf);
       ok = true;
     } catch (e) {
-      console.warn(`글꼴 받기 ${i}번째 실패: ${e.message}`);
-      await new Promise(r => setTimeout(r, 3000 * i));
+      console.warn(`글꼴 받기 ${i}번째 실패 (${FONT}): ${e.message}`);
+      await new Promise(r => setTimeout(r, 1500 * i));
     }
   }
   if (!ok) console.warn('::warning::글꼴을 앱에 넣지 못했어요. 앱은 인터넷에서 글꼴을 받아 쓰고, 오프라인에서는 휴대폰 글꼴로 보여요.');

@@ -2,4 +2,5 @@ node_modules/
 android/
 *.apk
 .DS_Store
-www/vendor/
+www/vendor/mediapipe/
+www/vendor/fonts/
