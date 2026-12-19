@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 컨디션(2×2): 고리 · 상태 · 오늘 권장 · 이번 주 거리 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/cw_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/cw_ring"
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:contentDescription="@string/cw_small_label"
+        android:src="@drawable/cw_ring_preview" />
+
+    <TextView
+        android:id="@+id/cw_state"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:maxLines="1"
+        android:text="컨디션 82 · 좋음"
+        android:textColor="#FF3FB950"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/cw_say"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="@string/cw_preview_say"
+        android:textColor="@color/cw_tx"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/cw_week_km"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:maxLines="1"
+        android:text="이번 주 32.4km"
+        android:textColor="@color/cw_tx"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/cw_week_sub"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:text=""
+        android:textColor="@color/cw_tx2"
+        android:textSize="10sp"
+        android:visibility="gone" />
+
+    <!-- 넓은 위젯과 같은 그리기 코드를 쓰기 위한 자리(보이지 않음) -->
+    <TextView android:id="@+id/cw_date" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+    <TextView android:id="@+id/cw_upd" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+    <TextView android:id="@+id/cw_week_label" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+</LinearLayout>

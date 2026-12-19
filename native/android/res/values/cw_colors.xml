@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 위젯 색(‘기기 설정 따르기’일 때 낮 화면). 밤 화면은 values-night에 있어요. -->
+<resources>
+    <color name="cw_card">#FFFFFFFF</color>
+    <color name="cw_stroke">#FFDDE3EA</color>
+    <color name="cw_line">#FFE3E8EE</color>
+    <color name="cw_chip">#FFF1F4F8</color>
+    <color name="cw_tx">#FF0F172A</color>
+    <color name="cw_tx2">#FF475467</color>
+    <color name="cw_tx3">#FF6B7787</color>
+</resources>

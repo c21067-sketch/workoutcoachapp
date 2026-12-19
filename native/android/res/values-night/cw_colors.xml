@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cw_card">#FF0E1217</color>
+    <color name="cw_stroke">#FF1D252E</color>
+    <color name="cw_line">#FF1F2731</color>
+    <color name="cw_chip">#FF161C23</color>
+    <color name="cw_tx">#FFEEF3F6</color>
+    <color name="cw_tx2">#FFA3AEB9</color>
+    <color name="cw_tx3">#FF6C7884</color>
+</resources>

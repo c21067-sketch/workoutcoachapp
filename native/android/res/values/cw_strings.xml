@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cw_wide_label">오늘의 코치</string>
+    <string name="cw_wide_desc">오늘의 운동 권장, 컨디션, 이번 주 기록과 최근 운동</string>
+    <string name="cw_small_label">컨디션</string>
+    <string name="cw_small_desc">오늘 컨디션 지수와 운동 권장</string>
+    <string name="cw_preview_say">강도 훈련을 넣기 좋은 날이에요</string>
+</resources>
