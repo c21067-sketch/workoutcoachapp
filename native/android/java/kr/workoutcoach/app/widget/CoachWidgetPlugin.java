@@ -3,11 +3,19 @@ package kr.workoutcoach.app.widget;
 import android.content.Context;
 import android.content.Intent;
 
+import androidx.activity.result.ActivityResult;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import org.json.JSONObject;
+
+import app.capgo.plugin.health.DawnRead;
+import kr.workoutcoach.app.dawn.DawnCore;
 
 /**
  * 웹앱(index.html)과 홈 화면 위젯을 잇는 앱 내부 플러그인.
@@ -63,5 +71,54 @@ public class CoachWidgetPlugin extends Plugin {
         if (pendingTab != null) o.put("tab", pendingTab);
         pendingTab = null;
         call.resolve(o);
+    }
+
+    /* ---------- 새벽 동기화 ---------- */
+    private void dawnResolve(PluginCall call) {
+        final Context ctx = getContext();
+        DawnRead.status(ctx, json -> {
+            JSObject o = new JSObject();
+            try {
+                JSONObject st = new JSONObject(json);
+                JSONObject inf = DawnCore.info(ctx);
+                java.util.Iterator<String> it = st.keys();
+                while (it.hasNext()) { String k = it.next(); o.put(k, st.get(k)); }
+                it = inf.keys();
+                while (it.hasNext()) { String k = it.next(); o.put(k, inf.get(k)); }
+            } catch (Exception e) { o.put("err", String.valueOf(e.getMessage())); }
+            call.resolve(o);
+        });
+    }
+
+    @PluginMethod
+    public void dawnStatus(PluginCall call) { dawnResolve(call); }
+
+    @PluginMethod
+    public void dawnPerm(PluginCall call) {
+        try {
+            startActivityForResult(call, DawnRead.permissionIntent(getContext()), "dawnPermDone");
+        } catch (Exception e) {
+            call.reject("헬스 커넥트 권한 화면을 열지 못했어요: " + e.getMessage());
+        }
+    }
+
+    @ActivityCallback
+    private void dawnPermDone(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        dawnResolve(call);
+    }
+
+    @PluginMethod
+    public void dawnPlan(PluginCall call) {
+        String json = call.getString("json");
+        if (json == null || json.length() > 60000) { call.reject("json"); return; }
+        DawnCore.savePlan(getContext(), json);
+        call.resolve(new JSObject().put("ok", true));
+    }
+
+    @PluginMethod
+    public void dawnRun(PluginCall call) {
+        final Context ctx = getContext();
+        DawnCore.testMorning(ctx, () -> dawnResolve(call));
     }
 }

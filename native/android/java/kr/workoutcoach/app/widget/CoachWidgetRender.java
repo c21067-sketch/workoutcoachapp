@@ -72,6 +72,25 @@ public final class CoachWidgetRender {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, json).apply();
     }
 
+    /** 새벽 동기화가 남긴 오늘 아침 데이터(수면·HRV·안정시 심박). 오늘 것이 아니면 null */
+    static JSONObject night(Context ctx, Calendar now) {
+        String s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("night", null);
+        if (s == null) return null;
+        try {
+            JSONObject n = new JSONObject(s);
+            return ymd(now).equals(n.optString("day")) ? n : null;
+        } catch (Exception e) { return null; }
+    }
+
+    static String nightLine(JSONObject n) {
+        if (n == null) return "";
+        StringBuilder b = new StringBuilder();
+        if (n.has("sleepMin")) { long m = n.optLong("sleepMin"); b.append("수면 ").append(m / 60).append("시간").append(m % 60 > 0 ? " " + (m % 60) + "분" : ""); }
+        if (n.has("hrv")) b.append(b.length() > 0 ? " · " : "").append("HRV ").append(Math.round(n.optDouble("hrv"))).append("ms");
+        if (n.has("rhr")) b.append(b.length() > 0 ? " · " : "").append("안정시 ").append(n.optLong("rhr"));
+        return b.length() > 0 ? "어젯밤 " + b : "";
+    }
+
     static JSONObject load(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String s = sp.getString(KEY, null);
@@ -156,6 +175,8 @@ public final class CoachWidgetRender {
         JSONObject rh = d == null ? null : d.optJSONObject("rhr");
         int rd = rh == null ? 9999 : daysSince(rh.optString("day", ""), now);
         int rv = rh != null && rd <= 7 ? rh.optInt("v", -1) : -1;
+        JSONObject nt = night(ctx, now);
+        if (nt != null && nt.has("rhr") && (rv <= 0 || rd > 0)) { rv = (int) nt.optLong("rhr"); rd = 0; }
         v.setImageViewBitmap(R.id.cw_q4, heart(px, dens, rv, p));
         v.setTextViewText(R.id.cw_q4l, rv > 0 && rd > 0 ? "안정시" + when(rd) : "안정시 심박");
 
@@ -305,7 +326,10 @@ public final class CoachWidgetRender {
         String label = fresh ? d.optString("label", "") : "";
         String say;
         if (!has) say = "앱을 한 번 열면 오늘의 코칭이 여기에 보여요";
-        else if (!fresh) say = "앱을 열면 오늘 코칭을 새로 알려 드려요";
+        else if (!fresh) {
+            String nl = nightLine(night(ctx, now));
+            say = nl.isEmpty() ? "앱을 열면 오늘 코칭을 새로 알려 드려요" : nl + " · 앱을 열면 오늘 코칭을 알려 드려요";
+        }
         else say = d.optString("say", "");
 
         String nm = has ? d.optString("name", "") : "";

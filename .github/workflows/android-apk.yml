@@ -87,7 +87,7 @@ jobs:
       - name: 이전 버튼·위치·알림·헬스 커넥트 플러그인 설치
         run: npm install @capacitor/app@9.0.2 @capacitor/geolocation@9.0.0 @capacitor/local-notifications@9.0.0 @capgo/capacitor-health@9.0.1 --no-audit --no-fund
 
-      - name: 헬스 커넥트 플러그인 고치기(자동 감지 여부 넘기기, 운동 거리는 기록한 앱 값 먼저)
+      - name: 헬스 커넥트 플러그인 고치기(자동 감지 여부 넘기기, 운동 거리는 기록한 앱 값 먼저, 새벽 동기화 읽기 넣기)
         run: node scripts/patch-health-plugin.mjs
 
       - name: 웹앱(www) 복사
@@ -133,7 +133,8 @@ jobs:
                    health.READ_HEALTH_DATA_HISTORY health.READ_EXERCISE health.READ_HEART_RATE health.READ_STEPS \
                    health.READ_DISTANCE health.READ_ACTIVE_CALORIES_BURNED health.READ_SLEEP health.READ_RESTING_HEART_RATE \
                    health.READ_HEART_RATE_VARIABILITY health.READ_WEIGHT health.READ_BODY_FAT health.READ_VO2_MAX \
-                   health.READ_OXYGEN_SATURATION health.READ_RESPIRATORY_RATE; do
+                   health.READ_OXYGEN_SATURATION health.READ_RESPIRATORY_RATE \
+                   health.READ_HEALTH_DATA_IN_BACKGROUND RECEIVE_BOOT_COMPLETED; do
             grep -q "android.permission.$P'" perms.txt || { echo "APK에 $P 권한이 없어요"; exit 1; }
           done
 
@@ -152,6 +153,10 @@ jobs:
           done
           unzip -p "$APK" 'classes*.dex' > dex.bin
           grep -a -q 'CoachWidgetPlugin' dex.bin || { echo "APK에 위젯 플러그인이 없어요"; exit 1; }
+          for C in DawnRead DawnCore DawnReceiver DawnJob; do
+            grep -a -q "$C" dex.bin || { echo "APK에 새벽 동기화($C)가 없어요"; exit 1; }
+          done
+          grep -q "kr.workoutcoach.app.dawn.DawnReceiver" mf.txt || { echo "새벽 동기화 수신기 등록이 없어요"; exit 1; }
           echo "위젯 세 개와 앱 연결 플러그인이 APK에 들어갔어요"
 
       - name: APK 올리기

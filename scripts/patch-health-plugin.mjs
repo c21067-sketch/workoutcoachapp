@@ -5,7 +5,7 @@
 //    원래 플러그인은 운동 시간대의 거리를 모든 앱에서 모아 합치는데, 이때 헬스 커넥트가
 //    우선순위가 높은 앱(예: 삼성 헬스의 휴대폰 걸음 거리)을 골라 써서 가민 운동 거리가 훨씬 짧게 나왔어요.
 //    그 앱의 값이 없을 때만 예전처럼 모든 앱의 값을 씁니다.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 
 const f = 'node_modules/@capgo/capacitor-health/android/src/main/java/app/capgo/plugin/health/HealthManager.kt';
 let s = readFileSync(f, 'utf8');
@@ -152,3 +152,7 @@ once('거리 원본 읽기 함수',
     private data class WorkoutAggregatedData(`);
 
 writeFileSync(f, s);
+
+// ③ 새벽 동기화: 앱이 꺼져 있을 때 헬스 커넥트를 읽는 코틀린 파일을 플러그인 안에 넣어요(같은 라이브러리를 씀)
+copyFileSync(new URL('../native/health-kt/DawnRead.kt', import.meta.url), 'node_modules/@capgo/capacitor-health/android/src/main/java/app/capgo/plugin/health/DawnRead.kt');
+console.log('새벽 동기화 읽기 파일: 넣었어요');
