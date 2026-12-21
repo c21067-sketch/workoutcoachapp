@@ -67,6 +67,13 @@ if (!m.includes('.dawn.DawnReceiver')) {
   }
   writeFileSync(MANIFEST, m);
 }
+// 라이브 코칭: 카메라 권한(카메라가 없는 기기에도 설치되게 required=false)과 음성 엔진 찾기(안드로이드 11+)
+m = readFileSync(MANIFEST, 'utf8');
+if (!m.includes('android.permission.CAMERA"')) m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
+if (!m.includes('android.hardware.camera"')) m = m.replace('</manifest>', '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>');
+if (!m.includes('android.intent.action.TTS_SERVICE')) m = m.replace('</manifest>', '    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>\n</manifest>');
+writeFileSync(MANIFEST, m);
+console.log('라이브 코칭 등록:', m.includes('android.permission.CAMERA"') && m.includes('TTS_SERVICE') ? '됨' : '안 됨');
 console.log('새벽 동기화 등록:', m.includes('.dawn.DawnReceiver') && m.includes('.dawn.DawnJob') ? '됨' : '안 됨');
 
 const list = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? list(p) : [p]; });
