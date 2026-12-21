@@ -95,6 +95,25 @@ object DawnRead {
         }
     }
 
+    /** 이 앱이 받은 헬스 커넥트 권한을 모두 거둬요(연결 해제). 헬스 커넥트·삼성 헬스에 있는 데이터는 그대로예요. */
+    @JvmStatic
+    fun revokeAll(ctx: Context, cb: DawnCallback) {
+        scope.launch {
+            val o = JSONObject()
+            try {
+                val c = client(ctx)
+                if (c != null) {
+                    c.permissionController.revokeAllPermissions()
+                    o.put("ok", true)
+                } else o.put("ok", false).put("err", "헬스 커넥트를 쓸 수 없어요")
+            } catch (e: Throwable) {
+                o.put("ok", false)
+                o.put("err", (e.message ?: e.toString()).take(160))
+            }
+            cb.done(o.toString())
+        }
+    }
+
     /** 어젯밤 수면(분) · 오늘 새벽 HRV 평균 · 오늘 안정시 심박(최솟값) */
     @JvmStatic
     fun readNight(ctx: Context, cb: DawnCallback) {

@@ -151,6 +151,14 @@ public class CoachWidgetPlugin extends Plugin {
         }
     }
 
+    /** 헬스 커넥트(삼성 헬스) 연결 해제: 이 앱의 헬스 커넥트 권한을 모두 거둬요 */
+    @PluginMethod
+    public void hcRevoke(PluginCall call) {
+        DawnRead.revokeAll(getContext(), json -> {
+            try { call.resolve(new JSObject(json)); } catch (Exception e) { call.resolve(new JSObject().put("ok", false)); }
+        });
+    }
+
     @PluginMethod
     public void dawnRun(PluginCall call) {
         final Context ctx = getContext();
