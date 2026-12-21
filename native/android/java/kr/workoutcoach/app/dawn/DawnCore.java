@@ -358,6 +358,8 @@ public final class DawnCore {
             o.put("nextAt", s.getLong("nextAt", 0));
             o.put("lastRun", s.getLong("lastRun", 0));
             o.put("lastMsg", s.getString("lastMsg", ""));
+            o.put("permCode", s.getInt("permCode", 0));
+            o.put("permAt", s.getLong("permAt", 0));
             o.put("night", s.getString("night", ""));
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             o.put("exact", am != null && exact(am));

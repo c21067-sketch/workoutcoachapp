@@ -44,9 +44,26 @@ object DawnRead {
     }
 
     /** 백그라운드 읽기 권한을 묻는 헬스 커넥트 화면 */
+    // 데이터 읽기 권한을 함께 넣어요. 백그라운드 권한만 따로 물으면 일부 휴대폰에서 창이 뜨지 않고 바로 닫혀요.
     @JvmStatic
     fun permissionIntent(ctx: Context): Intent =
-        PermissionController.createRequestPermissionResultContract().createIntent(ctx, setOf(BG_PERMISSION))
+        PermissionController.createRequestPermissionResultContract().createIntent(
+            ctx,
+            setOf(
+                HealthPermission.getReadPermission(SleepSessionRecord::class),
+                HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
+                HealthPermission.getReadPermission(RestingHeartRateRecord::class),
+                HealthPermission.getReadPermission(ExerciseSessionRecord::class),
+                BG_PERMISSION
+            )
+        )
+
+    /** 헬스 커넥트의 '이 앱 권한' 화면(안드로이드 14 이상), 아니면 헬스 커넥트 설정 첫 화면 */
+    @JvmStatic
+    fun settingsIntent(ctx: Context, appPage: Boolean): Intent =
+        if (appPage && android.os.Build.VERSION.SDK_INT >= 34)
+            Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, ctx.packageName)
+        else Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)
 
     /** 헬스 커넥트·기능·권한 상태 */
     @JvmStatic

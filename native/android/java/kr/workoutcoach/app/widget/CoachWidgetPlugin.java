@@ -105,6 +105,29 @@ public class CoachWidgetPlugin extends Plugin {
     @ActivityCallback
     private void dawnPermDone(PluginCall call, ActivityResult result) {
         if (call == null) return;
+        getContext().getSharedPreferences("coach_dawn", Context.MODE_PRIVATE).edit()
+                .putInt("permCode", result == null ? -99 : result.getResultCode())
+                .putLong("permAt", System.currentTimeMillis()).apply();
+        dawnResolve(call);
+    }
+
+    /** 헬스 커넥트에서 직접 켜기: 이 앱 권한 화면을 열고, 안 되면 헬스 커넥트 설정 첫 화면 */
+    @PluginMethod
+    public void dawnSettings(PluginCall call) {
+        try {
+            startActivityForResult(call, DawnRead.settingsIntent(getContext(), true), "dawnSettingsDone");
+        } catch (Exception e) {
+            try {
+                startActivityForResult(call, DawnRead.settingsIntent(getContext(), false), "dawnSettingsDone");
+            } catch (Exception e2) {
+                call.reject("헬스 커넥트 설정을 열지 못했어요: " + e2.getMessage());
+            }
+        }
+    }
+
+    @ActivityCallback
+    private void dawnSettingsDone(PluginCall call, ActivityResult result) {
+        if (call == null) return;
         dawnResolve(call);
     }
 
