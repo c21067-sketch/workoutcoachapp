@@ -46,7 +46,7 @@ if (!m.includes('.widget.CoachWidgetQuad')) {
 
 // 새벽 동기화: 알람 수신기 · 30분 작업 · 재시작 뒤 다시 걸기 · 헬스 커넥트 백그라운드 읽기 권한
 m = readFileSync(MANIFEST, 'utf8');
-if (!m.includes('.dawn.DawnReceiver')) {
+if (!m.includes('.dawn.DawnMorningJob')) {
   const add = `
         <receiver
             android:name=".dawn.DawnReceiver"
@@ -58,6 +58,10 @@ if (!m.includes('.dawn.DawnReceiver')) {
         </receiver>
         <service
             android:name=".dawn.DawnJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <service
+            android:name=".dawn.DawnMorningJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
     `;

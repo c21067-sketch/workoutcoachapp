@@ -181,19 +181,43 @@ public final class DawnCore {
     /** 새벽 실행: 어젯밤 데이터를 읽고 위젯과 알림을 씁니다. done은 다 끝나면 부릅니다 */
     static void runMorning(Context c, boolean retry, Runnable done) {
         final Context app = c.getApplicationContext();
-        DawnRead.readNight(app, json -> {
-            try { handleNight(app, json, retry, false); } catch (Exception ignored) {}
+        new Thread(() -> {
+            try { runMorningBlocking(app, retry, false); } catch (Exception ignored) {}
             finally { done.run(); }
-        });
+        }).start();
     }
 
     /** 설정의 '지금 해 보기': 예약은 건드리지 않고 지금 읽어 알림 한 번 */
     public static void testMorning(Context c, Runnable done) {
         final Context app = c.getApplicationContext();
-        DawnRead.readNight(app, json -> {
-            try { handleNight(app, json, false, true); } catch (Exception ignored) {}
+        new Thread(() -> {
+            try { runMorningBlocking(app, false, true); } catch (Exception ignored) {}
             finally { done.run(); }
-        });
+        }).start();
+    }
+
+    /** 헬스 커넥트를 읽고, 가민 키가 있으면 가민에서도 받아 합친 뒤 알림 · 위젯을 써요(가민 값이 있으면 가민 값을 먼저 써요) */
+    static void runMorningBlocking(Context c, boolean retry, boolean test) throws Exception {
+        final String[] hc = {null};
+        final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
+        DawnRead.readNight(c, j -> { hc[0] = j; l.countDown(); });
+        try { l.await(12, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+        JSONObject n;
+        try { n = new JSONObject(hc[0] == null ? "{}" : hc[0]); } catch (Exception e) { n = new JSONObject(); }
+        String today = ymd(Calendar.getInstance());
+        if (!n.has("day")) n.put("day", today);
+        if (GarminDawn.enabled(c)) {
+            try {
+                JSONObject g = GarminDawn.fetch(c, today);
+                boolean any = false;
+                for (String k : new String[]{"sleepMin", "hrv", "rhr"}) if (g.has(k)) { n.put(k, g.get(k)); any = true; }
+                for (String k : new String[]{"hrvWk", "hrvLo", "hrvHi"}) if (g.has(k)) n.put(k, g.get(k));
+                if (any) { n.remove("err"); n.put("src", n.has("fail") ? "garmin" : "garmin+hc"); }
+            } catch (Exception e) {
+                n.put("gErr", String.valueOf(e.getMessage()));
+            }
+        }
+        handleNight(c, n.toString(), retry, test);
     }
 
     private static void handleNight(Context c, String json, boolean retry, boolean test) throws Exception {
@@ -205,7 +229,8 @@ public final class DawnCore {
         boolean err = n.has("err");
         SharedPreferences.Editor e = sp(c).edit();
         e.putLong("lastRun", System.currentTimeMillis());
-        e.putString("lastMsg", err ? "읽지 못함: " + n.optString("err") : has ? "어젯밤 데이터 반영" : "아직 어젯밤 데이터 없음");
+        String srcTxt = n.optString("src", "").startsWith("garmin") ? " (가민)" : has ? " (헬스 커넥트)" : "";
+        e.putString("lastMsg", (err ? "헬스 커넥트를 읽지 못함: " + n.optString("err") : has ? "어젯밤 데이터 반영" + srcTxt : "아직 어젯밤 데이터 없음") + (n.has("gErr") ? " · 가민: " + n.optString("gErr") : ""));
         e.putString("night", json);
         e.apply();
 
@@ -219,7 +244,12 @@ public final class DawnCore {
         JSONObject base = p.optJSONObject("base");
         StringBuilder notes = new StringBuilder();
         if (n.has("sleepMin") && n.optLong("sleepMin") < 360) notes.append("잠이 6시간보다 짧았어요. ");
-        if (base != null && n.has("hrv")) {
+        if (n.has("hrvLo") && (n.has("hrvWk") || n.has("hrv"))) {
+            // 가민에서 받은 날: 가민처럼 주간 평균을 가민 평소 범위와 비교해요(앱의 HRV 판정과 같은 기준)
+            double lo = n.optDouble("hrvLo"), hi = n.optDouble("hrvHi"), v = n.has("hrvWk") ? n.optDouble("hrvWk") : n.optDouble("hrv");
+            if (lo > 0 && v < lo)
+                notes.append("HRV ").append(n.has("hrvWk") ? "주간 평균 " : "").append(Math.round(v)).append("ms가 가민 평소 범위(").append(Math.round(lo)).append("~").append(Math.round(hi)).append("ms)보다 낮아요. ");
+        } else if (base != null && n.has("hrv")) {
             double lo = base.optDouble("hrvLo", 0), hi = base.optDouble("hrvHi", 0);
             if (lo > 0 && n.optDouble("hrv") < lo)
                 notes.append("HRV가 ").append(base.optString("lab", "평소 범위")).append("(").append(Math.round(lo)).append("~").append(Math.round(hi)).append("ms)보다 낮아요. ");
@@ -359,6 +389,7 @@ public final class DawnCore {
             o.put("lastRun", s.getLong("lastRun", 0));
             o.put("lastMsg", s.getString("lastMsg", ""));
             o.put("permCode", s.getInt("permCode", 0));
+            o.put("garmin", GarminDawn.info(c));
             o.put("permAt", s.getLong("permAt", 0));
             o.put("night", s.getString("night", ""));
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);

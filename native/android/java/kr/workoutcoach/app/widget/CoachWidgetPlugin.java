@@ -139,6 +139,18 @@ public class CoachWidgetPlugin extends Plugin {
         call.resolve(new JSObject().put("ok", true));
     }
 
+    /** 웹앱의 가민 키를 새벽 작업용으로 이 폰의 키 저장소에 암호화해 둬요(on=false면 지움) */
+    @PluginMethod
+    public void dawnGarmin(PluginCall call) {
+        try {
+            if (Boolean.TRUE.equals(call.getBoolean("on", false))) kr.workoutcoach.app.dawn.GarminDawn.save(getContext(), call.getString("key", ""), call.getString("base", ""));
+            else kr.workoutcoach.app.dawn.GarminDawn.clear(getContext());
+            call.resolve(new JSObject().put("ok", true));
+        } catch (Exception e) {
+            call.reject("가민 키를 저장하지 못했어요: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void dawnRun(PluginCall call) {
         final Context ctx = getContext();

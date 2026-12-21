@@ -153,7 +153,7 @@ jobs:
           done
           unzip -p "$APK" 'classes*.dex' > dex.bin
           grep -a -q 'CoachWidgetPlugin' dex.bin || { echo "APK에 위젯 플러그인이 없어요"; exit 1; }
-          for C in DawnRead DawnCore DawnReceiver DawnJob CoachSpeech CoachAwake; do
+          for C in DawnRead DawnCore DawnReceiver DawnJob DawnMorningJob GarminDawn CoachSpeech CoachAwake; do
             grep -a -q "$C" dex.bin || { echo "APK에 새벽 동기화($C)가 없어요"; exit 1; }
           done
           grep -q "kr.workoutcoach.app.dawn.DawnReceiver" mf.txt || { echo "새벽 동기화 수신기 등록이 없어요"; exit 1; }
