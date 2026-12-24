@@ -265,7 +265,10 @@ public final class CoachWidgetRender {
 
     static String km(double v) {
         if (v >= 100) return String.format(Locale.US, "%d", Math.round(v));
-        return String.format(Locale.US, "%.1f", v);
+        /* 소수점 둘째 자리까지, 끝자리 0은 지움(12.25 → 12.25, 12.20 → 12.2) */
+        String s = String.format(Locale.US, "%.2f", v);
+        if (s.indexOf('.') >= 0) s = s.replaceAll("0+$", "").replaceAll("\\.$", "");
+        return s;
     }
 
     static String dur(long s) {
