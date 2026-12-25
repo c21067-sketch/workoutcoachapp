@@ -212,9 +212,9 @@ public final class DawnCore {
                 boolean any = false;
                 for (String k : new String[]{"sleepMin", "hrv", "rhr"}) if (g.has(k)) { n.put(k, g.get(k)); any = true; }
                 for (String k : new String[]{"hrvWk", "hrvLo", "hrvHi"}) if (g.has(k)) n.put(k, g.get(k));
-                if (any) { n.remove("err"); n.put("src", n.has("fail") ? "garmin" : "garmin+hc"); }
+                if (any) { if (n.has("err")) n.put("hcErr", n.optString("err")); n.remove("err"); n.put("src", n.has("fail") ? "garmin" : "garmin+hc"); }
             } catch (Exception e) {
-                n.put("gErr", String.valueOf(e.getMessage()));
+                n.put("gErr", GarminDawn.why(e));
             }
         }
         handleNight(c, n.toString(), retry, test);
@@ -226,11 +226,19 @@ public final class DawnCore {
         Calendar now = Calendar.getInstance();
         String today = ymd(now);
         boolean has = n.has("sleepMin") || n.has("hrv");
-        boolean err = n.has("err");
+        boolean gOn = GarminDawn.enabled(c);
+        // 가민 키가 있으면 헬스 커넥트가 없거나 권한이 없어도 실패로 보지 않아요(가민 값만으로 알림을 써요)
+        boolean err = n.has("err") && !gOn;
         SharedPreferences.Editor e = sp(c).edit();
         e.putLong("lastRun", System.currentTimeMillis());
         String srcTxt = n.optString("src", "").startsWith("garmin") ? " (가민)" : has ? " (헬스 커넥트)" : "";
-        e.putString("lastMsg", (err ? "헬스 커넥트를 읽지 못함: " + n.optString("err") : has ? "어젯밤 데이터 반영" + srcTxt : "아직 어젯밤 데이터 없음") + (n.has("gErr") ? " · 가민: " + n.optString("gErr") : ""));
+        // 단계별 결과: 헬스 커넥트 · 가민
+        String hcTxt = n.has("err") || n.has("hcErr") ? "헬스 커넥트 안 씀(" + n.optString("err", n.optString("hcErr")) + ")"
+                : n.optJSONArray("fail") != null && n.optJSONArray("fail").length() >= 3 ? "헬스 커넥트 읽기 권한 없음"
+                : "헬스 커넥트 읽음";
+        String gTxt = !gOn ? "" : n.has("gErr") ? " · 가민 실패: " + n.optString("gErr")
+                : n.optString("src", "").startsWith("garmin") ? " · 가민 받음" : " · 가민: 아직 어젯밤 기록 없음";
+        e.putString("lastMsg", (err ? "헬스 커넥트를 읽지 못함: " + n.optString("err") : has ? "어젯밤 데이터 반영" + srcTxt : "아직 어젯밤 데이터 없음") + " · " + hcTxt + gTxt + (retry ? " (다시 확인)" : ""));
         e.putString("night", json);
         e.apply();
 
@@ -286,7 +294,10 @@ public final class DawnCore {
             return;
         } else {
             title = it != null ? it.optString("title", "🌅 오늘의 컨디션") : "🌅 오늘의 컨디션을 확인해요";
-            body = (err ? "헬스 커넥트를 읽지 못해서 지난 데이터 기준이에요. " : "어젯밤 수면·HRV가 아직 헬스 커넥트에 안 들어왔어요. 워치 앱이 동기화되면 다시 알려 드려요. ") + plan;
+            String miss = gOn && n.has("gErr") ? "가민에서 어젯밤 기록을 받지 못했어요(" + n.optString("gErr") + "). 40분 뒤 다시 받아 볼게요. "
+                    : gOn ? "어젯밤 수면·HRV가 아직 가민에 안 올라왔어요. 가민 커넥트 앱이 동기화되면 다시 알려 드려요. "
+                    : "어젯밤 수면·HRV가 아직 헬스 커넥트에 안 들어왔어요. 워치 앱이 동기화되면 다시 알려 드려요. ";
+            body = (err ? "헬스 커넥트를 읽지 못해서 지난 데이터 기준이에요. " : miss) + plan;
         }
         if (test) { notify(c, NOTI_MORNING, CH_MORNING, "[시험] " + title, body.trim(), "home"); return; }
         notify(c, NOTI_MORNING, CH_MORNING, title, body.trim(), "home");
@@ -330,7 +341,13 @@ public final class DawnCore {
     static String kindKo(String t) {
         if (t == null) return "운동";
         switch (t) {
-            case "running": return "러닝";
+            case "running": case "street_running": case "trail_running": return "러닝";
+            case "treadmill_running": return "트레드밀 러닝";
+            case "road_biking": case "mountain_biking": case "gravel_cycling": return "사이클";
+            case "indoor_cycling": return "실내 사이클";
+            case "lap_swimming": case "open_water_swimming": return "수영";
+            case "strength_training": return "근력 운동";
+            case "rucking": return "러킹";
             case "runningTreadmill": return "트레드밀 러닝";
             case "cycling": return "사이클";
             case "bikingStationary": return "실내 사이클";
@@ -357,6 +374,26 @@ public final class DawnCore {
             try {
                 JSONObject o = new JSONObject(json);
                 JSONArray a = o.optJSONArray("list");
+                if (a == null) a = new JSONArray();
+                // 가민 키가 있으면 가민 활동 목록도 봐요(헬스 커넥트가 없어도 새 운동을 알 수 있게). 같은 운동은 시작 시각 5분 안이면 하나로 봐요.
+                if (GarminDawn.enabled(app)) {
+                    try {
+                        JSONArray g = GarminDawn.activitiesSince(app, since);
+                        JSONArray m = new JSONArray();
+                        for (int i = 0; i < g.length(); i++) m.put(g.getJSONObject(i));
+                        for (int i = 0; i < a.length(); i++) {
+                            JSONObject h = a.getJSONObject(i);
+                            boolean dup = false;
+                            for (int k = 0; k < g.length(); k++) if (Math.abs(g.getJSONObject(k).optLong("start") - h.optLong("start")) < 5 * 60000L) dup = true;
+                            if (!dup) m.put(h);
+                        }
+                        java.util.List<JSONObject> s = new java.util.ArrayList<>();
+                        for (int i = 0; i < m.length(); i++) s.add(m.getJSONObject(i));
+                        java.util.Collections.sort(s, (x, y) -> Long.compare(y.optLong("end"), x.optLong("end")));
+                        a = new JSONArray();
+                        for (JSONObject x : s) a.put(x);
+                    } catch (Exception ignored) {}
+                }
                 if (a != null && a.length() > 0) {
                     JSONObject x = a.getJSONObject(0);
                     long end = x.optLong("end"), start = x.optLong("start");

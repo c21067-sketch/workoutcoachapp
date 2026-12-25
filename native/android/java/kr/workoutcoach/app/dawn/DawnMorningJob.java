@@ -20,10 +20,13 @@ public class DawnMorningJob extends JobService {
             if (js == null) return false;
             PersistableBundle b = new PersistableBundle();
             b.putInt("retry", retry ? 1 : 0);
-            JobInfo ji = new JobInfo.Builder(JOB_ID, new ComponentName(c, DawnMorningJob.class))
+            JobInfo.Builder jb = new JobInfo.Builder(JOB_ID, new ComponentName(c, DawnMorningJob.class))
                     .setExpedited(true)
-                    .setExtras(b)
-                    .build();
+                    .setExtras(b);
+            // 가민에서 받으려면 인터넷이 필요해요. 도즈(절전) 중에도 이 작업에는 네트워크를 열어 주도록 조건을 걸어요.
+            if (GarminDawn.enabled(c)) jb.setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
+            JobInfo ji;
+            try { ji = jb.build(); } catch (Exception e) { ji = new JobInfo.Builder(JOB_ID, new ComponentName(c, DawnMorningJob.class)).setExpedited(true).setExtras(b).build(); }
             return js.schedule(ji) == JobScheduler.RESULT_SUCCESS;
         } catch (Exception e) {
             return false;

@@ -83,8 +83,22 @@ public final class GarminDawn {
             o.put("on", enabled(c));
             o.put("lastOk", s.getLong("lastOk", 0));
             o.put("lastErr", s.getString("lastErr", ""));
+            o.put("lastTry", s.getLong("lastTry", 0));
+            o.put("lastGot", s.getString("lastGot", ""));
         } catch (Exception ignored) {}
         return o;
+    }
+
+    /** 실패 이유를 짧은 말로 바꿔요. 키나 토큰 값은 절대 넣지 않아요. */
+    static String why(Throwable e) {
+        if (e == null) return "알 수 없는 오류";
+        if (e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException || e instanceof java.net.NoRouteToHostException)
+            return "인터넷에 연결되지 않았어요";
+        if (e instanceof java.net.SocketTimeoutException) return "가민 응답이 늦어 시간이 지났어요";
+        if (e instanceof javax.net.ssl.SSLException) return "보안 연결을 만들지 못했어요";
+        if (e instanceof IllegalStateException && e.getMessage() != null) return e.getMessage();
+        String m = e.getClass().getSimpleName();
+        return m.length() > 60 ? m.substring(0, 60) : m;
     }
 
     private static String read(InputStream in) throws Exception {
@@ -167,10 +181,47 @@ public final class GarminDawn {
         return Double.isNaN(v) ? 0 : v;
     }
 
+    /** sinceMs 뒤에 끝난 가민 활동(최근 것부터). 새 운동 알림용 */
+    public static JSONArray activitiesSince(Context c, long sinceMs) throws Exception {
+        JSONArray out = new JSONArray();
+        Object js = get(c, "/activitylist-service/activities/search/activities?start=0&limit=5", false);
+        JSONArray L = list(js, "activityList", "activities");
+        java.text.SimpleDateFormat gmt = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US);
+        gmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        for (int i = 0; i < L.length(); i++) {
+            JSONObject a = L.optJSONObject(i);
+            if (a == null) continue;
+            long start = a.optLong("beginTimestamp", 0);
+            if (start <= 0) {
+                try { start = gmt.parse(a.optString("startTimeGMT", "")).getTime(); } catch (Exception ignored) { continue; }
+            }
+            long end = start + Math.round(num(a, "duration") * 1000);
+            if (end <= sinceMs) continue;
+            JSONObject t = a.optJSONObject("activityType");
+            JSONObject x = new JSONObject();
+            x.put("start", start);
+            x.put("end", end);
+            x.put("title", a.optString("activityName", ""));
+            x.put("type", t == null ? "" : t.optString("typeKey", ""));
+            x.put("src", "garmin");
+            out.put(x);
+        }
+        return out;
+    }
+
     /** day(yyyy-MM-dd)의 수면(분) · 지난밤 HRV · 주간 HRV · 평소 범위 · 안정시 심박 */
     public static JSONObject fetch(Context c, String day) throws Exception {
         JSONObject out = new JSONObject();
         String err = null;
+        sp(c).edit().putLong("lastTry", System.currentTimeMillis()).apply();
+        // 토큰: 키로 새 토큰을 받거나(만료 5분 전부터) 저장된 토큰을 써요
+        try {
+            token(c, false);
+        } catch (Exception e) {
+            String m = "토큰 받기: " + why(e);
+            sp(c).edit().putString("lastErr", m).putString("lastGot", "").apply();
+            throw new IllegalStateException(m);
+        }
         // 수면
         try {
             Object js = get(c, "/sleep-service/sleep/dailySleepSummariesByDate?startDate=" + day + "&endDate=" + day, false);
@@ -187,7 +238,7 @@ public final class GarminDawn {
                 best = Math.max(best, num(w, "sleepTimeSeconds"));
             }
             if (best >= 20 * 60) out.put("sleepMin", Math.round(best / 60));
-        } catch (Exception e) { err = e.getMessage(); }
+        } catch (Exception e) { err = "수면: " + why(e); }
         // HRV
         try {
             Object js = get(c, "/hrv-service/hrv/daily/" + day + "/" + day, false);
@@ -203,7 +254,7 @@ public final class GarminDawn {
                 if (num(s, "weeklyAvg") > 0) out.put("hrvWk", num(s, "weeklyAvg"));
                 if (b != null && num(b, "balancedLow") > 0) { out.put("hrvLo", num(b, "balancedLow")); out.put("hrvHi", num(b, "balancedUpper")); }
             }
-        } catch (Exception e) { if (err == null) err = e.getMessage(); }
+        } catch (Exception e) { if (err == null) err = "HRV: " + why(e); }
         // 안정시 심박(오늘 하루 요약)
         try {
             Object js = get(c, "/usersummary-service/v2/dailysummaries?startDate=" + day + "&endDate=" + day, false);
@@ -215,10 +266,15 @@ public final class GarminDawn {
                 double v = hr != null && num(hr, "restingValue") > 0 ? num(hr, "restingValue") : num(w, "restingHeartRate");
                 if (v >= 25 && v <= 140) out.put("rhr", Math.round(v));
             }
-        } catch (Exception e) { if (err == null) err = e.getMessage(); }
+        } catch (Exception e) { if (err == null) err = "안정시 심박: " + why(e); }
+        StringBuilder got = new StringBuilder();
+        if (out.has("sleepMin")) got.append("수면");
+        if (out.has("hrv")) got.append(got.length() > 0 ? "·" : "").append("HRV");
+        if (out.has("rhr")) got.append(got.length() > 0 ? "·" : "").append("안정시 심박");
         SharedPreferences.Editor ed = sp(c).edit();
-        if (out.length() > 0) ed.putLong("lastOk", System.currentTimeMillis()).putString("lastErr", "");
-        else if (err != null) ed.putString("lastErr", err);
+        ed.putString("lastGot", got.toString());
+        if (out.length() > 0) ed.putLong("lastOk", System.currentTimeMillis()).putString("lastErr", err == null ? "" : err);
+        else ed.putString("lastErr", err != null ? err : "가민에 아직 어젯밤 기록이 없어요");
         ed.apply();
         if (out.length() == 0 && err != null) throw new IllegalStateException(err);
         return out;
