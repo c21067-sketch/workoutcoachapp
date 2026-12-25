@@ -66,10 +66,34 @@ public final class GarminDawn {
     }
 
     /** 키 저장(빈 값이면 지움) */
-    public static void save(Context c, String apiKey, String base) throws Exception {
+    public static void save(Context c, String apiKey, String base) throws Exception { save(c, apiKey, base, null, 0, null); }
+
+    /** jwt/jwtExpSec: 앱이 이미 받아 둔 유효한 토큰(있으면 새벽에 토큰을 새로 받지 않고 그대로 써요). ua: 앱 화면과 같은 User-Agent */
+    public static void save(Context c, String apiKey, String base, String jwt, long jwtExpSec, String ua) throws Exception {
         if (apiKey == null || apiKey.trim().isEmpty()) { clear(c); return; }
         String b = base == null || !base.startsWith("https://") ? DEF_BASE : base.replaceAll("/+$", "");
-        sp(c).edit().putString("k", enc(apiKey.trim())).putString("base", b).remove("jwt").remove("jwtExp").apply();
+        SharedPreferences.Editor e = sp(c).edit().putString("k", enc(apiKey.trim())).putString("base", b);
+        if (ua != null && !ua.trim().isEmpty() && ua.length() < 400) e.putString("ua", ua.trim());
+        long exp = jwtExpSec * 1000L;
+        if (jwt != null && jwt.split("\\.").length == 3 && exp > System.currentTimeMillis() + 5 * 60000L) e.putString("jwt", enc(jwt)).putLong("jwtExp", exp);
+        else if (!b.equals(sp(c).getString("base", b))) e.remove("jwt").remove("jwtExp");
+        e.apply();
+    }
+
+    /** 앱 화면(CapacitorHttp)이 보내는 것과 같은 머리글 */
+    private static void headers(Context c, HttpURLConnection h) {
+        String ua = sp(c).getString("ua", null);
+        if (ua != null) h.setRequestProperty("User-Agent", ua);
+        java.util.Locale l = java.util.Locale.getDefault();
+        if (!l.getLanguage().isEmpty()) h.setRequestProperty("Accept-Language", l.getCountry().isEmpty() ? l.getLanguage() + ";q=0.5" : l.getLanguage() + "-" + l.getCountry() + "," + l.getLanguage() + ";q=0.5");
+    }
+
+    /** 잠깐 기다려요(다시 시도 사이) */
+    private static void nap(long ms) { try { Thread.sleep(ms); } catch (InterruptedException ignored) {} }
+
+    /** 서버가 잠시 응답하지 못한 경우(5xx)나 연결 문제면 다시 시도할 만해요 */
+    private static boolean transientErr(Throwable e) {
+        return e instanceof java.io.IOException || (e instanceof IllegalStateException && String.valueOf(e.getMessage()).contains("HTTP 5"));
     }
 
     public static void clear(Context c) { sp(c).edit().clear().apply(); }
@@ -120,18 +144,33 @@ public final class GarminDawn {
         }
         String apiKey = dec(s.getString("k", null));
         if (apiKey == null) throw new IllegalStateException("가민 키가 없어요");
-        HttpURLConnection h = (HttpURLConnection) new URL(s.getString("base", DEF_BASE) + TOKEN_PATH).openConnection();
-        h.setRequestMethod("POST");
-        h.setConnectTimeout(10000);
-        h.setReadTimeout(15000);
-        h.setDoOutput(true);
-        h.setRequestProperty("Authorization", "ApiKey " + apiKey);
-        h.setRequestProperty("Accept", "text/plain, application/json");
-        try (OutputStream os = h.getOutputStream()) { os.write(new byte[0]); }
-        int st = h.getResponseCode();
-        String body = read(st < 400 ? h.getInputStream() : h.getErrorStream()).trim();
-        h.disconnect();
-        if (st >= 400) throw new IllegalStateException(st == 401 || st == 403 ? "가민이 키를 거부했어요(만료 확인)" : "가민 토큰 오류 HTTP " + st);
+        int st = 0;
+        String body = "";
+        Exception last = null;
+        long[] waits = {0, 5000, 15000};
+        for (int i = 0; i < waits.length; i++) {
+            if (waits[i] > 0) nap(waits[i]);
+            try {
+                // 앱 화면에서 성공하는 요청과 같은 모양: 본문 없이 POST(내용 형식 머리글 없음), 같은 User-Agent
+                HttpURLConnection h = (HttpURLConnection) new URL(s.getString("base", DEF_BASE) + TOKEN_PATH).openConnection();
+                h.setRequestMethod("POST");
+                h.setConnectTimeout(15000);
+                h.setReadTimeout(20000);
+                headers(c, h);
+                h.setRequestProperty("Authorization", "ApiKey " + apiKey);
+                h.setRequestProperty("Accept", "text/plain, application/json");
+                st = h.getResponseCode();
+                body = read(st < 400 ? h.getInputStream() : h.getErrorStream()).trim();
+                h.disconnect();
+                last = null;
+                if (st < 500) break;
+            } catch (java.io.IOException e) {
+                last = e;
+            }
+        }
+        if (last != null) throw last;
+        if (st >= 400) throw new IllegalStateException(st == 401 || st == 403 ? "가민이 키를 거부했어요(만료 확인)"
+                : st >= 500 ? "가민 서버가 응답하지 못했어요(HTTP " + st + ", 3번 시도)" : "가민 토큰 오류 HTTP " + st);
         String tok = body;
         if (body.startsWith("{")) {
             JSONObject j = new JSONObject(body);
@@ -150,9 +189,20 @@ public final class GarminDawn {
     }
 
     private static Object get(Context c, String path, boolean retried) throws Exception {
+        try {
+            return get1(c, path, retried);
+        } catch (Exception e) {
+            if (!transientErr(e)) throw e;
+            nap(5000);
+            return get1(c, path, retried);
+        }
+    }
+
+    private static Object get1(Context c, String path, boolean retried) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(sp(c).getString("base", DEF_BASE) + path).openConnection();
-        h.setConnectTimeout(10000);
-        h.setReadTimeout(15000);
+        h.setConnectTimeout(15000);
+        h.setReadTimeout(20000);
+        headers(c, h);
         h.setRequestProperty("Authorization", "Bearer " + token(c, false));
         h.setRequestProperty("Accept", "application/json");
         int st = h.getResponseCode();

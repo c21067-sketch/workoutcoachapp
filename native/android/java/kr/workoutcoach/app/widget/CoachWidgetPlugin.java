@@ -139,11 +139,15 @@ public class CoachWidgetPlugin extends Plugin {
         call.resolve(new JSObject().put("ok", true));
     }
 
+    private static long num(String v) { try { return v == null ? 0L : (long) Double.parseDouble(v); } catch (Exception e) { return 0L; } }
+
     /** 웹앱의 가민 키를 새벽 작업용으로 이 폰의 키 저장소에 암호화해 둬요(on=false면 지움) */
     @PluginMethod
     public void dawnGarmin(PluginCall call) {
         try {
-            if (Boolean.TRUE.equals(call.getBoolean("on", false))) kr.workoutcoach.app.dawn.GarminDawn.save(getContext(), call.getString("key", ""), call.getString("base", ""));
+            if (Boolean.TRUE.equals(call.getBoolean("on", false)))
+                kr.workoutcoach.app.dawn.GarminDawn.save(getContext(), call.getString("key", ""), call.getString("base", ""),
+                        call.getString("jwt", ""), num(call.getString("jwtExp", "0")), call.getString("ua", ""));
             else kr.workoutcoach.app.dawn.GarminDawn.clear(getContext());
             call.resolve(new JSObject().put("ok", true));
         } catch (Exception e) {
