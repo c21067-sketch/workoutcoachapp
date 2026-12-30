@@ -127,6 +127,8 @@ jobs:
           for F in chart.umd.js leaflet.js leaflet.css images/marker-icon.png; do
             unzip -p android/app/build/outputs/apk/debug/app-debug.apk "assets/public/vendor/$F" >/dev/null
           done
+          unzip -p android/app/build/outputs/apk/debug/app-debug.apk assets/public/vendor/mediapipe/pose_landmarker_full.task | sha256sum | tee full.sha
+          grep -q 5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1 full.sha || { echo "Full 모델이 APK에 없거나 다른 파일이에요"; exit 1; }
           AAPT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
           "$AAPT" dump permissions android/app/build/outputs/apk/debug/app-debug.apk | tee perms.txt
           for P in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS \

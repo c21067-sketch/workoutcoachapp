@@ -31,7 +31,13 @@ if (!existsSync(modelPath)) {
   }
   if (!ok) console.warn('::warning::AI 모델을 앱에 넣지 못했어요. 앱은 인터넷에서 모델을 받아 씁니다.');
 }
-for (const f of ['vision_bundle.mjs', 'wasm/vision_wasm_internal.wasm', 'pose_landmarker_lite.task']) {
+// Full 모델: 저장소(native/mediapipe)에 넣어 둔 파일을 그대로 복사해요(www/vendor/mediapipe 는 저장소에서 빠지게 설정돼 있어요)
+for (const f of ['pose_landmarker_full.task', 'LICENSE_pose_landmarker_full.txt']) {
+  const src = join('native', 'mediapipe', f);
+  if (existsSync(src)) cpSync(src, join(out, f));
+  else console.warn(`::warning::${f} 가 native/mediapipe 에 없어요. 앱은 Lite 모델을 씁니다.`);
+}
+for (const f of ['vision_bundle.mjs', 'wasm/vision_wasm_internal.wasm', 'pose_landmarker_lite.task', 'pose_landmarker_full.task']) {
   const p = join(out, f);
   console.log(existsSync(p) ? `✓ ${f} (${(statSync(p).size / 1e6).toFixed(1)} MB)` : `✗ ${f} 없음`);
 }
