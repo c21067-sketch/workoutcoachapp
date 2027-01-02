@@ -185,13 +185,10 @@ public final class CoachWidgetRender {
         if (wxOk && !"none".equals(kind)) v.setTextColor(R.id.cw_q2l, kc);
         else if (!p.system) v.setTextColor(R.id.cw_q2l, p.tx2);
 
-        // 3. 바디 배터리(오늘·어제의 최고치)
-        JSONObject bb = d == null ? null : d.optJSONObject("bb");
-        int bd = bb == null ? 9999 : daysSince(bb.optString("day", ""), now);
-        int bv = bb != null && bd <= 1 ? bb.optInt("v", -1) : -1;
-        v.setImageViewBitmap(R.id.cw_q3, ring(px, dens, Math.max(0, Math.min(100, bv)), 0xFF00A888, p, bv >= 0 ? String.valueOf(bv) : "—", null));
+        // 3. 라이브 자세 코칭(바디 배터리는 컨디션 지수와 겹쳐서 바꿨어요): 누르면 앱의 라이브 화면이 바로 열려요. 카메라는 시작을 눌러야 켜져요
         boolean tiny = cellDp < 56; // 가장 작게 줄인 위젯: 아래 글자를 짧게
-        v.setTextViewText(R.id.cw_q3l, bv >= 0 && bd == 1 ? (tiny ? "어제" : "어제 배터리") : (tiny ? "배터리" : "바디 배터리"));
+        v.setImageViewBitmap(R.id.cw_q3, pose(px, p));
+        v.setTextViewText(R.id.cw_q3l, tiny ? "자세" : "자세 코칭");
 
         // 4. 최근 안정시 심박(7일 안의 가장 최근 값)
         JSONObject rh = d == null ? null : d.optJSONObject("rhr");
@@ -202,8 +199,35 @@ public final class CoachWidgetRender {
         v.setImageViewBitmap(R.id.cw_q4, heart(px, dens, rv, p));
         v.setTextViewText(R.id.cw_q4l, rv > 0 && rd > 0 ? (tiny ? (rd == 1 ? "어제" : rd + "일 전") : "안정시" + when(rd)) : (tiny ? "심박" : "안정시 심박"));
 
+        // 칸 밖(여백)은 예전처럼 홈, 칸마다는 그 정보로 바로(칸마다 다른 주소라 서로 덮어쓰지 않아요)
         v.setOnClickPendingIntent(R.id.cw_root, open(ctx, "home", 30000 + id));
+        String[] go = {"w:cond", "w:wx", "w:pose", "w:rhr"};
+        int[] cells = {R.id.cw_c1, R.id.cw_c2, R.id.cw_c3, R.id.cw_c4};
+        for (int i = 0; i < 4; i++) v.setOnClickPendingIntent(cells[i], open(ctx, go[i], 50000 + id * 4 + i));
         return v;
+    }
+
+    /** 라이브 자세 코칭: 강조색이 옅게 도는 원 안에 카메라 그림과 ‘라이브’ */
+    static Bitmap pose(int px, Pal p) {
+        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        bg.setColor(Color.argb(p.dark ? 40 : 34, Color.red(p.acc), Color.green(p.acc), Color.blue(p.acc)));
+        c.drawCircle(px / 2f, px / 2f, px / 2f - 1, bg);
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setStyle(Paint.Style.STROKE);
+        ring.setStrokeWidth(Math.max(2f, px * 0.025f));
+        ring.setColor(Color.argb(p.dark ? 150 : 170, Color.red(p.acc), Color.green(p.acc), Color.blue(p.acc)));
+        c.drawCircle(px / 2f, px / 2f, px / 2f - ring.getStrokeWidth(), ring);
+        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        tp.setTextAlign(Paint.Align.CENTER);
+        tp.setTextSize(px * 0.32f);
+        c.drawText("📷", px / 2f, px * 0.55f, tp);
+        tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        tp.setColor(p.acc);
+        tp.setTextSize(px * 0.13f);
+        c.drawText("라이브", px / 2f, px * 0.80f, tp);
+        return b;
     }
 
     /** 특이사항 종류별 색: 비·곧 비는 파랑, 눈은 하늘색, 뇌우는 보라, 미세먼지·바람은 주의색 */

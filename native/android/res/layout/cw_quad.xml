@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 지표 4개(2×2): 컨디션 고리 · 지금 날씨(기온과 비·눈 같은 특이사항) · 바디 배터리 고리 · 최근 안정시 심박.
+<!-- 지표 4개(2×2): 컨디션 고리 · 지금 날씨(기온과 비·눈 같은 특이사항) · 라이브 자세 코칭 · 최근 안정시 심박. 칸마다 누르면 그 정보로 바로 가요.
      그림 칸은 위젯 크기에 맞춰 커져요(고정 52dp → 남는 자리를 채움). 아래 글자는 길면 9sp까지 줄어요 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cw_root"
@@ -15,6 +15,7 @@
         android:layout_weight="1"
         android:orientation="horizontal">
         <LinearLayout
+            android:id="@+id/cw_c1"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -50,6 +51,7 @@
                 android:textSize="13sp" />
         </LinearLayout>
         <LinearLayout
+            android:id="@+id/cw_c2"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -92,6 +94,7 @@
         android:layout_weight="1"
         android:orientation="horizontal">
         <LinearLayout
+            android:id="@+id/cw_c3"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -105,7 +108,7 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:adjustViewBounds="false"
-                android:contentDescription="바디 배터리"
+                android:contentDescription="라이브 자세 코칭"
                 android:scaleType="fitCenter"
                 android:src="@drawable/cw_ring_preview" />
 
@@ -122,11 +125,12 @@
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="바디 배터리"
+                android:text="자세 코칭"
                 android:textColor="@color/cw_tx2"
                 android:textSize="13sp" />
         </LinearLayout>
         <LinearLayout
+            android:id="@+id/cw_c4"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"

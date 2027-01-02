@@ -48,6 +48,8 @@ public class CoachWidgetPlugin extends Plugin {
         String t = intent.getStringExtra(CoachWidgetRender.EXTRA_TAB);
         if (t == null || t.isEmpty()) return null;
         intent.removeExtra(CoachWidgetRender.EXTRA_TAB);
+        // 최근 앱 목록에서 다시 열 때(휴대폰이 예전 인텐트를 다시 줄 때)는 위젯을 누른 것이 아니라 다시 열지 않아요
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null;
         pendingTab = t;
         return t;
     }
