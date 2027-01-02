@@ -159,6 +159,10 @@ jobs:
             grep -a -q "$C" dex.bin || { echo "APK에 새벽 동기화($C)가 없어요"; exit 1; }
           done
           grep -q "kr.workoutcoach.app.dawn.DawnReceiver" mf.txt || { echo "새벽 동기화 수신기 등록이 없어요"; exit 1; }
+          for C in CoachWidgetBg CoachWidgetJob; do
+            grep -a -q "$C" dex.bin || { echo "APK에 위젯 1시간 새로 고침($C)이 없어요"; exit 1; }
+          done
+          grep -q "kr.workoutcoach.app.widget.CoachWidgetJob" mf.txt || { echo "위젯 1시간 새로 고침 작업 등록이 없어요"; exit 1; }
           echo "위젯 세 개와 앱 연결 플러그인이 APK에 들어갔어요"
 
       - name: APK 올리기

@@ -18,6 +18,7 @@ public class DawnReceiver extends BroadcastReceiver {
             });
         } else if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
             DawnCore.scheduleAll(context);
+            kr.workoutcoach.app.widget.CoachWidgetBg.schedule(context);
         }
     }
 }

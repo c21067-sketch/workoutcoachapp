@@ -5,6 +5,6 @@
     <string name="cw_small_label">컨디션</string>
     <string name="cw_small_desc">오늘 컨디션 지수와 운동 권장</string>
     <string name="cw_quad_label">건강 지표 4개</string>
-    <string name="cw_quad_desc">컨디션 · 야외 지수 · 바디 배터리 고리와 최근 안정시 심박</string>
+    <string name="cw_quad_desc">컨디션 · 지금 날씨(기온·비·눈) · 바디 배터리 고리와 최근 안정시 심박</string>
     <string name="cw_preview_say">강도 훈련을 넣기 좋은 날이에요</string>
 </resources>

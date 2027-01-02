@@ -62,6 +62,7 @@ public class CoachWidgetPlugin extends Plugin {
         Context ctx = getContext();
         CoachWidgetRender.save(ctx, json);
         CoachWidgetRender.refreshAll(ctx);
+        CoachWidgetBg.schedule(ctx);
         call.resolve();
     }
 

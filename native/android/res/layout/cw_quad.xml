@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 지표 4개(2×2): 컨디션 · 야외 지수 · 바디 배터리 고리와 최근 안정시 심박 -->
+<!-- 지표 4개(2×2): 컨디션 고리 · 지금 날씨(기온과 비·눈 같은 특이사항) · 바디 배터리 고리 · 최근 안정시 심박.
+     그림 칸은 위젯 크기에 맞춰 커져요(고정 52dp → 남는 자리를 채움). 아래 글자는 길면 9sp까지 줄어요 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cw_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/cw_bg"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:padding="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,50 +19,70 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="2dp">
 
             <ImageView
                 android:id="@+id/cw_q1"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:adjustViewBounds="false"
                 android:contentDescription="컨디션"
+                android:scaleType="fitCenter"
                 android:src="@drawable/cw_ring_preview" />
 
             <TextView
                 android:id="@+id/cw_q1l"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="2dp"
+                android:autoSizeMaxTextSize="13sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
                 android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text="컨디션"
                 android:textColor="@color/cw_tx2"
-                android:textSize="11sp" />
+                android:textSize="13sp" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="2dp">
 
             <ImageView
                 android:id="@+id/cw_q2"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:contentDescription="야외 지수"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:adjustViewBounds="false"
+                android:contentDescription="날씨"
+                android:scaleType="fitCenter"
                 android:src="@drawable/cw_ring_preview" />
 
             <TextView
                 android:id="@+id/cw_q2l"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="2dp"
+                android:autoSizeMaxTextSize="13sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
                 android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:maxLines="1"
-                android:text="야외 지수"
+                android:text="날씨"
                 android:textColor="@color/cw_tx2"
-                android:textSize="11sp" />
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -75,50 +96,70 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="2dp">
 
             <ImageView
                 android:id="@+id/cw_q3"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:adjustViewBounds="false"
                 android:contentDescription="바디 배터리"
+                android:scaleType="fitCenter"
                 android:src="@drawable/cw_ring_preview" />
 
             <TextView
                 android:id="@+id/cw_q3l"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="2dp"
+                android:autoSizeMaxTextSize="13sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
                 android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text="바디 배터리"
                 android:textColor="@color/cw_tx2"
-                android:textSize="11sp" />
+                android:textSize="13sp" />
         </LinearLayout>
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="2dp">
 
             <ImageView
                 android:id="@+id/cw_q4"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:adjustViewBounds="false"
                 android:contentDescription="안정시 심박"
+                android:scaleType="fitCenter"
                 android:src="@drawable/cw_ring_preview" />
 
             <TextView
                 android:id="@+id/cw_q4l"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="2dp"
+                android:autoSizeMaxTextSize="13sp"
+                android:autoSizeMinTextSize="9sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:autoSizeTextType="uniform"
                 android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:text="안정시 심박"
                 android:textColor="@color/cw_tx2"
-                android:textSize="11sp" />
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

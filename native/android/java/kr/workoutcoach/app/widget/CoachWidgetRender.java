@@ -125,23 +125,39 @@ public final class CoachWidgetRender {
         return dd <= 0 ? "" : dd == 1 ? " · 어제" : " · " + dd + "일 전";
     }
 
-    /** 지표 4개(2×2): 컨디션 · 야외 지수 · 바디 배터리 고리 + 최근 안정시 심박 */
+    /** 지표 4개(2×2): 컨디션 · 지금 날씨 · 바디 배터리 고리 + 최근 안정시 심박 */
     static void updateQuad(Context ctx, AppWidgetManager m, int id) {
         RemoteViews v;
+        int cell = quadCell(m, id);
         try {
-            v = buildQuad(ctx, load(ctx), id);
+            v = buildQuad(ctx, load(ctx), id, cell);
         } catch (Exception e) {
-            v = buildQuad(ctx, null, id);
+            v = buildQuad(ctx, null, id, cell);
         }
         m.updateAppWidget(id, v);
     }
 
-    static RemoteViews buildQuad(Context ctx, JSONObject d, int id) {
+    /** 칸 하나에 들어갈 그림 크기(dp): 위젯 크기에서 여백과 아래 글자 줄을 뺀 값. 크기를 모르면 64dp */
+    static int quadCell(AppWidgetManager m, int id) {
+        try {
+            Bundle o = m.getAppWidgetOptions(id);
+            int w = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            if (w <= 0 || h <= 0) return 64;
+            int c = Math.min((w - 16) / 2 - 4, (h - 16) / 2 - 4 - 17);
+            return Math.max(44, Math.min(110, c));
+        } catch (Exception e) {
+            return 64;
+        }
+    }
+
+    static RemoteViews buildQuad(Context ctx, JSONObject d, int id, int cellDp) {
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.cw_quad);
         Calendar now = Calendar.getInstance();
         Pal p = Pal.of(ctx, d == null ? "dark" : d.optString("theme", "dark"));
         float dens = Math.min(2.75f, ctx.getResources().getDisplayMetrics().density);
-        int px = Math.round(52 * dens);
+        // 그림은 칸 크기에 맞춰 그려요(너무 크면 위젯으로 넘기는 양이 커져서 180px까지만, 그 위는 칸이 늘려 보여 줘요)
+        int px = Math.max(Math.round(44 * dens), Math.min(180, Math.round(cellDp * dens)));
         int[] lbl = {R.id.cw_q1l, R.id.cw_q2l, R.id.cw_q3l, R.id.cw_q4l};
         if (!p.system) {
             v.setInt(R.id.cw_root, "setBackgroundResource", p.dark ? R.drawable.cw_bg_dark : R.drawable.cw_bg_light);
@@ -157,19 +173,25 @@ public final class CoachWidgetRender {
         v.setImageViewBitmap(R.id.cw_q1, ring(px, dens, p1, p.lv(lv), p, c1, null));
         v.setTextViewText(R.id.cw_q1l, "컨디션");
 
-        // 2. 날씨 야외 지수(6시간 지난 예보는 비워 둠)
+        // 2. 지금 날씨: 기온과 특이사항(비·눈·뇌우, 곧 올 비·눈, 미세먼지 나쁨, 강한 바람 / 없으면 하늘 상태). 6시간 지난 날씨는 비워 둠
         JSONObject wx = d == null ? null : d.optJSONObject("wx");
-        boolean wxOk = wx != null && wx.optLong("at", 0) > 0 && now.getTimeInMillis() - wx.optLong("at", 0) < 6 * 3600000L;
-        int ws = wxOk ? wx.optInt("score", -1) : -1;
-        v.setImageViewBitmap(R.id.cw_q2, ring(px, dens, Math.max(0, ws), p.lv(wxOk ? wx.optString("lv", "info") : "info"), p, ws >= 0 ? String.valueOf(ws) : "—", null));
-        v.setTextViewText(R.id.cw_q2l, "야외 지수");
+        long wAt = wx == null ? 0 : wx.optLong("at", 0);
+        boolean wxOk = wx != null && wAt > 0 && now.getTimeInMillis() - wAt < 6 * 3600000L && wx.has("t") && !wx.isNull("t");
+        String kind = wxOk ? wx.optString("kind", "none") : "none";
+        int kc = kindColor(kind, p);
+        v.setImageViewBitmap(R.id.cw_q2, weather(px, wxOk ? wx : null, kc, p, now.getTimeInMillis()));
+        String note = wxOk ? wx.optString("note", "") : "";
+        v.setTextViewText(R.id.cw_q2l, note.isEmpty() ? "날씨" : note);
+        if (wxOk && !"none".equals(kind)) v.setTextColor(R.id.cw_q2l, kc);
+        else if (!p.system) v.setTextColor(R.id.cw_q2l, p.tx2);
 
         // 3. 바디 배터리(오늘·어제의 최고치)
         JSONObject bb = d == null ? null : d.optJSONObject("bb");
         int bd = bb == null ? 9999 : daysSince(bb.optString("day", ""), now);
         int bv = bb != null && bd <= 1 ? bb.optInt("v", -1) : -1;
         v.setImageViewBitmap(R.id.cw_q3, ring(px, dens, Math.max(0, Math.min(100, bv)), 0xFF00A888, p, bv >= 0 ? String.valueOf(bv) : "—", null));
-        v.setTextViewText(R.id.cw_q3l, bv >= 0 && bd == 1 ? "어제 배터리" : "바디 배터리");
+        boolean tiny = cellDp < 56; // 가장 작게 줄인 위젯: 아래 글자를 짧게
+        v.setTextViewText(R.id.cw_q3l, bv >= 0 && bd == 1 ? (tiny ? "어제" : "어제 배터리") : (tiny ? "배터리" : "바디 배터리"));
 
         // 4. 최근 안정시 심박(7일 안의 가장 최근 값)
         JSONObject rh = d == null ? null : d.optJSONObject("rhr");
@@ -178,10 +200,58 @@ public final class CoachWidgetRender {
         JSONObject nt = night(ctx, now);
         if (nt != null && nt.has("rhr") && (rv <= 0 || rd > 0)) { rv = (int) nt.optLong("rhr"); rd = 0; }
         v.setImageViewBitmap(R.id.cw_q4, heart(px, dens, rv, p));
-        v.setTextViewText(R.id.cw_q4l, rv > 0 && rd > 0 ? "안정시" + when(rd) : "안정시 심박");
+        v.setTextViewText(R.id.cw_q4l, rv > 0 && rd > 0 ? (tiny ? (rd == 1 ? "어제" : rd + "일 전") : "안정시" + when(rd)) : (tiny ? "심박" : "안정시 심박"));
 
         v.setOnClickPendingIntent(R.id.cw_root, open(ctx, "home", 30000 + id));
         return v;
+    }
+
+    /** 특이사항 종류별 색: 비·곧 비는 파랑, 눈은 하늘색, 뇌우는 보라, 미세먼지·바람은 주의색 */
+    static int kindColor(String k, Pal p) {
+        switch (k) {
+            case "rain": case "soon": return p.dark ? 0xFF58A6FF : 0xFF0969DA;
+            case "snow": return p.dark ? 0xFF9AD8FF : 0xFF1B7FB8;
+            case "storm": return p.dark ? 0xFFC297FF : 0xFF8250DF;
+            case "dust": case "wind": return p.warn;
+            default: return p.tx3;
+        }
+    }
+
+    /** 지금 날씨: 옅은 원 안에 날씨 그림 · 기온 · 체감(날씨가 90분 넘게 지났으면 몇 시간 전인지) */
+    static Bitmap weather(int px, JSONObject wx, int kc, Pal p, long now) {
+        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        boolean tint = wx != null && !"none".equals(wx.optString("kind", "none"));
+        bg.setColor(tint ? Color.argb(p.dark ? 52 : 34, Color.red(kc), Color.green(kc), Color.blue(kc)) : p.track);
+        c.drawCircle(px / 2f, px / 2f, px / 2f - 1, bg);
+        Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        tp.setTextAlign(Paint.Align.CENTER);
+        if (wx == null) {
+            tp.setColor(p.tx3);
+            tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            tp.setTextSize(px * 0.34f);
+            c.drawText("—", px / 2f, px / 2f - (tp.descent() + tp.ascent()) / 2f, tp);
+            return b;
+        }
+        String ic = wx.optString("ic", "");
+        if (!ic.isEmpty()) {
+            tp.setTextSize(px * 0.19f);
+            c.drawText(ic, px / 2f, px * 0.31f, tp);
+        }
+        tp.setColor(p.tx);
+        tp.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        String t = wx.optInt("t") + "°";
+        tp.setTextSize(px * (t.length() <= 3 ? 0.31f : 0.26f));
+        c.drawText(t, px / 2f + px * 0.02f, px * 0.63f, tp);
+        tp.setTypeface(Typeface.DEFAULT);
+        tp.setColor(p.tx3);
+        tp.setTextSize(px * 0.115f);
+        long age = now - wx.optLong("at", now);
+        String sub = age > 90 * 60000L ? (age / 3600000L) + "시간 전 날씨"
+                : wx.has("feels") && !wx.isNull("feels") && wx.optInt("feels") != wx.optInt("t") ? "체감 " + wx.optInt("feels") + "°" : "";
+        if (!sub.isEmpty()) c.drawText(sub, px / 2f, px * 0.81f, tp);
+        return b;
     }
 
     /** 안정시 심박: 옅은 빨간 원 안에 하트와 숫자(bpm) */

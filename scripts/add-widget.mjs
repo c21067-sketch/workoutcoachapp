@@ -71,6 +71,18 @@ if (!m.includes('.dawn.DawnMorningJob')) {
   }
   writeFileSync(MANIFEST, m);
 }
+// 위젯 1시간 새로 고침(날씨·컨디션 지수): 작업 하나. 새 권한은 없어요(재시작 뒤 다시 걸기는 위의 RECEIVE_BOOT_COMPLETED)
+m = readFileSync(MANIFEST, 'utf8');
+if (!m.includes('.widget.CoachWidgetJob')) {
+  m = m.replace('</application>', `
+        <service
+            android:name=".widget.CoachWidgetJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>`);
+  writeFileSync(MANIFEST, m);
+}
+console.log('위젯 1시간 새로 고침 등록:', m.includes('.widget.CoachWidgetJob') ? '됨' : '안 됨');
 // 라이브 코칭: 카메라 권한(카메라가 없는 기기에도 설치되게 required=false)과 음성 엔진 찾기(안드로이드 11+)
 m = readFileSync(MANIFEST, 'utf8');
 if (!m.includes('android.permission.CAMERA"')) m = m.replace('</manifest>', '    <uses-permission android:name="android.permission.CAMERA" />\n</manifest>');
